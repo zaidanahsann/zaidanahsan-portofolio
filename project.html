@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projects - Zaidan Ahsan</title>
+  <link rel="stylesheet" href="project.css">
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <a href="index.html" class="back-btn animate-text">← Back to Homepage</a>
+    </header>
+
+    <main class="project-container">
+      <h1 class="page-title animate-text delay-1">PROJECTS</h1>
+
+      <div class="project-grid animate-text delay-2" id="projectContainer">
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function renderProjects() {
+      const container = document.getElementById('projectContainer');
+      const projects = JSON.parse(localStorage.getItem('my_projects')) || [];
+
+      if (projects.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p>There are no current project.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = projects.map(p => `
+        <article class="project-card">
+          ${p.image ? `<img src="${p.image}" alt="${p.title}" class="project-cover">` : ''}
+          <div class="project-content">
+            <h2 class="project-title">${p.title}</h2>
+            <p class="project-desc">${p.description}</p>
+            ${p.driveLink ? `
+              <a href="${p.driveLink}" target="_blank" rel="noopener noreferrer" class="drive-btn">
+                View link ↗
+              </a>
+            ` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    renderProjects();
+  </script>
+</body>
+</html>

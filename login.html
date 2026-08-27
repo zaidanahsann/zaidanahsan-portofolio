@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+
+  <div class="login-card">
+    <h2>Admin Login</h2>
+    <p class="login-subtitle">Input the credentials to manage project.</p>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" required placeholder="Username">
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" required placeholder="Password">
+      </div>
+
+      <div id="errorMsg" class="error-msg">Wrong Username or Password!</div>
+
+      <button type="submit" class="btn-login">Login</button>
+    </form>
+  </div>
+
+  <script>
+    if (sessionStorage.getItem('admin_logged_in') === 'true') {
+      window.location.href = 'admin.html';
+    }
+
+    // Default Master Admin
+    function getUsers() {
+      const savedUsers = localStorage.getItem('admin_users');
+      if (!savedUsers) {
+        const defaultUsers = [{ username: 'fuckme', password: 'fuckmeharder' }];
+        localStorage.setItem('admin_users', JSON.stringify(defaultUsers));
+        return defaultUsers;
+      }
+      return JSON.parse(savedUsers);
+    }
+
+    const loginForm = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value.trim();
+      const users = getUsers();
+
+      const isValid = users.some(u => u.username === user && u.password === pass);
+
+      if (isValid) {
+        sessionStorage.setItem('admin_logged_in', 'true');
+        sessionStorage.setItem('current_user', user);
+        window.location.href = 'admin.html';
+      } else {
+        errorMsg.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

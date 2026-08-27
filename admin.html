@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Projects & Users</title>
+  <link rel="stylesheet" href="./admin.css">
+  
+<script>
+    if (sessionStorage.getItem('admin_logged_in') !== 'true') {
+      window.location.href = 'login.html';
+    }
+  </script>
+</head>
+<body>
+
+  <div class="admin-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div>
+        <h1>Admin Panel</h1>
+        <small id="userRoleBadge" style="color: #718096; font-weight: 600;"></small>
+      </div>
+      <button onclick="logout()" style="background: #718096; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600;">Logout</button>
+    </div>
+
+    <h2>Add New Project</h2>
+    <form id="projectForm" style="margin-top: 12px;">
+      <div class="form-group">
+        <label for="projTitle">Project Name</label>
+        <input type="text" id="projTitle" required placeholder="Input the project name...">
+      </div>
+      
+      <div class="form-group">
+        <label for="projDesc">Project Description</label>
+        <textarea id="projDesc" rows="4" required placeholder="Input the details..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="projImage">Image Cover (Optional)</label>
+        <input type="file" id="projImage" accept="image/*">
+      </div>
+
+      <div class="form-group">
+        <label for="projDriveLink">Link (Optional)</label>
+        <input type="url" id="projDriveLink" placeholder="https://blablabla.com/...">
+      </div>
+
+      <button type="submit" class="btn-submit">Add Project</button>
+    </form>
+
+    <hr class="divider">
+
+    <h2>Current Project List</h2>
+    <div class="project-list" id="adminProjectList" style="margin-bottom: 40px;"></div>
+
+    <!-- MASTER ADMIN -->
+    <div id="masterAdminSection" style="display: none;">
+      <hr class="divider">
+      <h2>Manage Admin (Master Only)</h2>
+      
+      <form id="userForm" style="margin-top: 12px; margin-bottom: 24px;">
+        <div class="form-group">
+          <label for="newUsername">New Admin Username</label>
+          <input type="text" id="newUsername" required placeholder="New Username">
+        </div>
+        <div class="form-group">
+          <label for="newPassword">New Admin Password</label>
+          <input type="password" id="newPassword" required placeholder="New Password">
+        </div>
+        <button type="submit" class="btn-submit" style="background-color: #2b6cb0;">Add New Admin</button>
+      </form>
+
+      <h3>Admin List</h3>
+      <div class="project-list" id="adminUserList" style="margin-top: 12px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('projectForm');
+    const adminList = document.getElementById('adminProjectList');
+    const userForm = document.getElementById('userForm');
+    const userList = document.getElementById('adminUserList');
+    const currentUser = sessionStorage.getItem('current_user');
+
+    document.getElementById('userRoleBadge').innerText = `Logged in as: ${currentUser}`;
+    if (currentUser === 'fuckme') {
+      document.getElementById('masterAdminSection').style.display = 'block';
+    }
+
+    function logout() {
+      sessionStorage.removeItem('admin_logged_in');
+      sessionStorage.removeItem('current_user');
+      window.location.href = 'login.html';
+    }
+
+    function getProjects() {
+      return JSON.parse(localStorage.getItem('my_projects')) || [];
+    }
+
+    function renderAdminProjects() {
+      const projects = getProjects();
+      if (projects.length === 0) {
+        adminList.innerHTML = '<p style="color:#718096;">Belum ada data project.</p>';
+        return;
+      }
+
+      adminList.innerHTML = projects.map((p, index) => `
+        <div class="project-item">
+          <div class="project-info">
+            <strong>${p.title}</strong>
+            <span>${p.driveLink ? 'Check Link' : 'No links available'}</span>
+          </div>
+          <button class="btn-del" onclick="deleteProject(${index})">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    const fileToBase64 = file => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('projTitle').value;
+      const description = document.getElementById('projDesc').value;
+      const imgInput = document.getElementById('projImage').files[0];
+      const driveLink = document.getElementById('projDriveLink').value.trim();
+
+      let imageBase64 = '';
+      if (imgInput) imageBase64 = await fileToBase64(imgInput);
+
+      const projects = getProjects();
+      projects.push({ 
+        title, 
+        description, 
+        image: imageBase64, 
+        driveLink: driveLink 
+      });
+      localStorage.setItem('my_projects', JSON.stringify(projects));
+
+      form.reset();
+      renderAdminProjects();
+      alert('Project succesfully added!');
+    });
+
+    function deleteProject(index) {
+      if (confirm('Do you really want to delete this project?')) {
+        const projects = getProjects();
+        projects.splice(index, 1);
+        localStorage.setItem('my_projects', JSON.stringify(projects));
+        renderAdminProjects();
+      }
+    }
+
+    function getUsers() {
+      const saved = localStorage.getItem('admin_users');
+      return saved ? JSON.parse(saved) : [{ username: 'fuckme', password: 'fuckmeharder' }];
+    }
+
+    function renderUsers() {
+      if (currentUser !== 'fuckme') return;
+
+      const users = getUsers();
+      userList.innerHTML = users.map((u, index) => `
+        <div class="project-item">
+          <div class="project-info">
+            <strong>${u.username}</strong>
+            <span>${u.username === 'fuckme' ? '(Master Admin)' : '(Standard Admin)'}</span>
+          </div>
+          ${u.username !== 'fuckme' ? `<button class="btn-del" onclick="deleteUser(${index})">Hapus</button>` : '<span>Protected</span>'}
+        </div>
+      `).join('');
+    }
+
+    if (currentUser === 'fuckme') {
+      userForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = document.getElementById('newUsername').value.trim();
+        const password = document.getElementById('newPassword').value.trim();
+
+        const users = getUsers();
+        if (users.some(u => u.username === username)) {
+          alert('Username sudah terdaftar!');
+          return;
+        }
+
+        users.push({ username, password });
+        localStorage.setItem('admin_users', JSON.stringify(users));
+
+        userForm.reset();
+        renderUsers();
+        alert(`Admin baru "${username}" berhasil ditambahkan!`);
+      });
+    }
+
+    function deleteUser(index) {
+      const users = getUsers();
+      if (confirm(`Yakin ingin menghapus admin ${users[index].username}?`)) {
+        users.splice(index, 1);
+        localStorage.setItem('admin_users', JSON.stringify(users));
+        renderUsers();
+      }
+    }
+
+    renderAdminProjects();
+    renderUsers();
+  </script>
+</body>
+</html>
